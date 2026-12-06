@@ -1,0 +1,11 @@
+/dts-v1/;
+/plugin/;
+
+&{/} {
+    lavymodel {
+        compatible = "lavy,lavymodel";
+        #address-cells = <2>;
+        #size-cells = <1>;
+        magic-packet;
+    };
+};
