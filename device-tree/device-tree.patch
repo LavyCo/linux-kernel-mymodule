@@ -1,0 +1,93 @@
+--- a/drivers/mymodule/mymodule.c
++++ b/drivers/mymodule/mymodule.c
+@@ -1,20 +1,67 @@
+ 
+-#include <linux/kernel.h>
+ #include <linux/module.h>
+-#include <linux/init.h>
++#include <linux/kernel.h>
++#include <linux/errno.h>
++#include <linux/mod_devicetable.h>
++#include <linux/platform_device.h>
++#include <linux/of.h>
+ 
+-static int __init mymod_init(void)
++static const struct of_device_id trivial_dt_ids[] = {
++    { .compatible = "lavy,lavymodel" },
++    { }
++};
++static int trivial_probe(struct platform_device *pdev)
+ {
+-    printk(KERN_INFO "Hello World\n");
++    struct device_node *np = pdev->dev.of_node;
++    u32 addr_cells;
++    u32 size_cells;
++
++    if (of_property_read_u32(np, "#address-cells", &addr_cells))
++        return -EINVAL;
++
++    if (of_property_read_u32(np, "#size-cells", &size_cells))
++        return -EINVAL;
++
++    printk(KERN_INFO "Probe called\n");
++
++    printk(KERN_INFO "Address cells: %u\n", addr_cells);
++    printk(KERN_INFO "Size cells: %u\n", size_cells);
++
++    printk(KERN_INFO "Magic packet: %d\n",
++           of_get_property(np, "magic-packet", NULL) != NULL);
++
+     return 0;
+ }
+ 
+-static void __exit mymod_exit(void)
++static void trivial_remove(struct platform_device *pdev)
+ {
+-    printk(KERN_INFO "Bye Bye World\n");
++    struct device_node *np = pdev->dev.of_node;
++    u32 addr_cells;
++    u32 size_cells;
++
++    if (of_property_read_u32(np, "#address-cells", &addr_cells))
++        return;
++
++    if (of_property_read_u32(np, "#size-cells", &size_cells))
++        return;
++
++    printk(KERN_INFO "Remove called\n");
++
++    printk(KERN_INFO "Address cells: %u\n", addr_cells);
++    printk(KERN_INFO "Size cells: %u\n", size_cells);
++
++    printk(KERN_INFO "Magic packet: %d\n",
++           of_get_property(np, "magic-packet", NULL) != NULL);
+ }
+ 
+-module_init(mymod_init);
+-module_exit(mymod_exit);
++static struct platform_driver dt_driver = {
++    .probe = trivial_probe,
++    .remove = trivial_remove,
++    .driver = {
++        .name = "trivial",
++        .of_match_table = of_match_ptr(trivial_dt_ids),
++    },
++};
+ 
+ MODULE_LICENSE("GPL");
++module_platform_driver(dt_driver);
+--- a/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b.dts
++++ b/arch/arm64/boot/dts/broadcom/bcm2712-rpi-5-b.dts
+@@ -13,6 +13,12 @@
+ / {
+ 	compatible = "raspberrypi,5-model-b", "brcm,bcm2712";
+ 	model = "Raspberry Pi 5";
++	lavymodel {
++    		compatible = "lavy,lavymodel";
++    		#address-cells = <2>;
++    		#size-cells = <1>;
++    		magic-packet;
++	};
+ 	/* Will be filled by the bootloader */
+ 	memory@0 {
+ 		device_type = "memory";
